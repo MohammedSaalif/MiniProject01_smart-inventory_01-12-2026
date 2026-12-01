@@ -2,7 +2,7 @@
 
 import csv
 import io
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 import dao
 from config import AppError
@@ -187,6 +187,15 @@ def top_customers_report(date_from: str | None = None, date_to: str | None = Non
     return ranked
 
 
+def _local_date(iso_ts: str) -> str:
+    """Convert ISO timestamp to local YYYY-MM-DD."""
+    try:
+        dt = datetime.fromisoformat(str(iso_ts).replace("Z", "+00:00"))
+        return dt.astimezone().date().isoformat() if dt.tzinfo else dt.date().isoformat()
+    except ValueError:
+        return str(iso_ts)[:10]
+
+
 def dashboard_summary(branch_id: int | None = None) -> dict:
     """Return KPIs, 30-day sales trend, and top 5 products for the dashboard."""
     today_str = date.today().isoformat()
@@ -196,7 +205,7 @@ def dashboard_summary(branch_id: int | None = None) -> dict:
     today_sales = Decimal("0.00")
     today_orders = 0
     for o in orders_30:
-        if str(o["order_date"])[:10] == today_str:
+        if _local_date(o["order_date"]) == today_str:
             today_sales += Decimal(str(o["total_amount"]))
             today_orders += 1
 
