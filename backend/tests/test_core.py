@@ -15,6 +15,7 @@ from services.report_service import profit_loss_report, sales_report, to_csv
 from ai.forecast import _exp_smooth_forecast, backtest_mae
 from ai.anomaly import detect_anomalies_from_series
 from ai.basket import compute_basket_suggestions
+from ai.agents import get_command_center
 import config
 
 
@@ -166,3 +167,25 @@ def test_enable_ai_flag_off():
             assert h["status"] == "ok"
     finally:
         config.ENABLE_AI = orig
+
+
+def test_ai_command_center_and_survival_mode():
+    fake_plan = {"items": [
+        {"prod_id": 1, "name": "Mouse", "sku": "M1", "current_stock": 3, "forecast_per_day": 1.0, "days_of_cover": 3.0, "suggested_qty": 20, "forecast_14d": [1.0] * 14},
+        {"prod_id": 2, "name": "Tripod", "sku": "T1", "current_stock": 100, "forecast_per_day": 0.2, "days_of_cover": 500.0, "suggested_qty": 0, "forecast_14d": [0.2] * 14},
+    ]}
+    fake_slow = [{"prod_id": 2, "name": "Tripod", "sku": "T1", "current_stock": 100, "days_of_cover": 500.0, "suggested_discount_percent": 20}]
+    with patch("ai.agents.forecast.get_reorder_plan", return_value=fake_plan), \
+         patch("ai.agents.forecast.get_slow_movers", return_value=fake_slow), \
+         patch("ai.agents.anomaly.get_anomalies", return_value=[]), \
+         patch("ai.agents.pay_svc.list_dues", return_value=[{"total_amount": "500.00"}]), \
+         patch("ai.agents.dao.list_orders_for_reports", return_value=[]), \
+         patch("ai.agents.dao.list_products", return_value=[{"prod_id": 2, "price": "100.00", "cost_price": "50.00"}]), \
+         patch("ai.agents.dao.list_suppliers", return_value=[{"supplier_id": 1, "name": "Apex", "email": "a@b.com"}]), \
+         patch("ai.agents.dao.list_all_supplier_products", return_value=[{"supplier_id": 1, "prod_id": 1, "unit_cost": "40.00"}]):
+        normal = get_command_center(survival_mode=False)
+        crisis = get_command_center(survival_mode=True)
+        assert normal["survival_mode"] is False
+        assert crisis["survival_mode"] is True
+        assert crisis["pricing_agent"]["recommendations"][0]["recommended_discount_pct"] > normal["pricing_agent"]["recommendations"][0]["recommended_discount_pct"]
+        assert "SURVIVAL MODE" in crisis["founder_agent"]["headline"]

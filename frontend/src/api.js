@@ -104,6 +104,8 @@ export const api = {
   getReport: (name, qs = "") => request(`/reports/${name}${qs ? `?${qs}` : ""}`),
 
   // AI extension endpoints (used in Phase 8)
+  getAIAgents: (branchId, survivalMode = false) =>
+    request(`/ai/agents?survival_mode=${survivalMode}${branchId ? `&branch_id=${branchId}` : ""}`),
   getReorderPlan: (branchId) => request(`/ai/reorder-plan${branchId ? `?branch_id=${branchId}` : ""}`),
   createReorderDrafts: (branchId) => request("/ai/reorder-plan/create-drafts", { method: "POST", body: JSON.stringify({ branch_id: branchId }) }),
   getSlowMovers: (branchId) => request(`/ai/slow-movers${branchId ? `?branch_id=${branchId}` : ""}`),

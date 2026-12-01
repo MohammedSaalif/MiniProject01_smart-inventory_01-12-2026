@@ -3,7 +3,7 @@
 from flask import Blueprint, jsonify, request
 import config
 from config import AppError
-from ai import anomaly, assistant, basket, forecast
+from ai import agents, anomaly, assistant, basket, forecast
 
 ai_bp = Blueprint("ai", __name__, url_prefix="/api/ai")
 
@@ -13,6 +13,14 @@ def check_ai_enabled():
     """Block AI endpoints cleanly when ENABLE_AI is false."""
     if not config.ENABLE_AI:
         raise AppError("AI_DISABLED", "AI features are disabled (ENABLE_AI=false).", 503)
+
+
+@ai_bp.get("/agents")
+def command_center():
+    """Return 5-Agent AI Command Center insights with optional survival_mode=true."""
+    branch_id = request.args.get("branch_id", type=int)
+    survival = request.args.get("survival_mode", "false").lower() == "true"
+    return jsonify(agents.get_command_center(branch_id=branch_id, survival_mode=survival))
 
 
 @ai_bp.get("/reorder-plan")
