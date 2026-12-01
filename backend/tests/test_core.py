@@ -6,7 +6,11 @@ from unittest.mock import patch
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from services.order_service import compute_order_totals, place_order, cancel_order
+from app import app
+from config import AppError
+from services import inventory_service as inv_svc
+from services import payment_service as pay_svc
+from services.order_service import compute_order_totals, place_order, cancel_order, process_return
 from services.report_service import profit_loss_report, sales_report, to_csv
 
 
@@ -87,3 +91,32 @@ def test_profit_loss_and_csv():
         csv_out = to_csv(daily)
         assert "period,order_count" in csv_out
         assert "2026-12-01,1" in csv_out
+
+
+def test_auth_required_on_all_protected_routes():
+    client = app.test_client()
+    public = {"/api/health", "/api/auth/login"}
+    for rule in app.url_map.iter_rules():
+        if not rule.rule.startswith("/api") or rule.rule in public:
+            continue
+        path = rule.rule.replace("<int:prod_id>", "1").replace("<int:cust_id>", "1") \
+            .replace("<int:supplier_id>", "1").replace("<int:offer_id>", "1") \
+            .replace("<int:order_id>", "1").replace("<int:po_id>", "1")
+        for method in rule.methods - {"HEAD", "OPTIONS"}:
+            resp = client.open(path, method=method)
+            assert resp.status_code == 401, f"{method} {path} returned {resp.status_code}"
+
+
+def test_input_validation_errors():
+    for fn, args in [
+        (inv_svc.create_product, ({"name": "", "sku": "S1", "price": 10, "category": "Cat"},)),
+        (inv_svc.create_product, ({"name": "P1", "sku": "S1", "price": -5, "category": "Cat"},)),
+        (pay_svc.pay_order, (1, {"method": "BITCOIN"})),
+        (process_return, ({"kind": "OTHER", "ref_id": 1, "branch_id": 1, "items": [{"prod_id": 1, "quantity": 1}]},)),
+        (sales_report, ("weekly",)),
+    ]:
+        try:
+            fn(*args)
+            assert False, f"Expected AppError for {fn.__name__}"
+        except AppError as e:
+            assert e.status_code == 400

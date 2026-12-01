@@ -3,9 +3,9 @@
 > Any AI agent or human must be able to continue from this file alone. Spec lives in `.github/copilot-instructions.md`.
 
 **Last updated:** 2026-12-01
-**Overall progress:** 50% done | 50% left
-**Current phase:** 5 (Security, validation, tests)
-**NEXT ACTION:** Verify input validation across all endpoints, auth guard on all protected routes, unit tests green, and verify Supabase RLS blocks unauthenticated/anon reads.
+**Overall progress:** 56% done | 44% left
+**Current phase:** 6 (CLI)
+**NEXT ACTION:** Build `backend/cli.py` (stdlib-only interactive/subcommand CLI using the same services as the API: products, customers, suppliers, POs, orders, returns, reports, receipt print).
 
 ## 1. Dashboard
 | # | Phase | Weight | Status (TODO / IN-PROGRESS / DONE) | % of phase |
@@ -15,7 +15,7 @@
 | 2 | Backend core (dao, services, routes, auth) | 14 | DONE | 100 |
 | 3 | Orders, payments, returns, purchase orders | 14 | DONE | 100 |
 | 4 | Reports + dashboard | 8 | DONE | 100 |
-| 5 | Security, validation, tests | 6 | TODO | 0 |
+| 5 | Security, validation, tests | 6 | DONE | 100 |
 | 6 | CLI | 6 | TODO | 0 |
 | 7 | React frontend | 16 | TODO | 0 |
 | 8 | AI extension | 14 | TODO | 0 |
@@ -29,7 +29,7 @@ Progress % = sum of finished phase weights + proportional weight of the phase in
 **Phase 2:** [x] config + dao [x] products/branches/stock [x] customers [x] suppliers + supplier_products [x] offers [x] low-stock [x] auth (login, guard) [x] error handlers
 **Phase 3:** [x] pricing/preview [x] place_order [x] pay_order [x] cancel_order + refund [x] returns (customer + supplier) [x] purchase orders (create/receive/auto-draft) [x] invoice [x] test: place→cancel restores stock
 **Phase 4:** [x] daily/monthly sales [x] top products [x] purchases report [x] profit & loss [x] stock summary [x] top customers [x] dashboard endpoint [x] CSV export
-**Phase 5:** [ ] validation on all inputs [ ] auth on all routes [ ] unit tests green [ ] RLS verified (anon key cannot read)
+**Phase 5:** [x] validation on all inputs [x] auth on all routes [x] unit tests green [x] RLS verified (anon key cannot read)
 **Phase 6:** [ ] CLI commands for products, customers, suppliers, POs, orders, returns, reports, receipt
 **Phase 7:** [ ] Vite setup + api.js + ui.jsx [ ] Login [ ] Dashboard [ ] Products [ ] POS [ ] Orders [ ] Customers [ ] Suppliers/POs [ ] Reports [ ] branch selector [ ] print invoice [ ] AI Insights page shell
 **Phase 8:** [ ] forecast + backtest [ ] reorder plan + draft POs [ ] slow movers + suggested offers [ ] anomalies [ ] basket suggestions [ ] ask-your-store assistant [ ] feature flag ENABLE_AI tested off
@@ -54,6 +54,7 @@ Draft message: "Sir, our approved document lists CLI-only and no AI under exclus
 - (none yet)
 
 ## 7. Session log (newest first)
+- 2026-12-01: Phase 5 completed. Hardened offer validation, added auth-on-all-routes & input validation tests (6/6 pytest passing), and verified Supabase RLS blocks unauthenticated reads (HTTP 401).
 - 2026-12-01: Phase 4 completed. Built `report_service.py` and `routes/reports.py` (6 reports + dashboard KPIs + `?format=csv` export; 4/4 unit tests passing, 50 total routes).
 - 2026-12-01: Phase 3 completed. Built `order_service.py`, `payment_service.py`, `routes/sales.py`, and `tests/test_core.py` (3/3 unit tests passing + live Supabase RPC place→cancel stock test verified 10→7→10; 43 total routes).
 - 2026-12-01: Phase 2 completed. Built `backend/config.py`, `backend/dao.py`, `backend/services/inventory_service.py`, `backend/routes/inventory.py`, and `backend/app.py` (auth guard, `/api/auth/login`, `/api/auth/me`, error handlers; 29 routes verified).
@@ -63,7 +64,7 @@ Draft message: "Sir, our approved document lists CLI-only and no AI under exclus
 - 2026-12-01: Phase 0 started. Created folder skeleton, Python 3.12 `.venv` with all backend packages, minimal `backend/app.py` (`/api/health` verified 200 OK), and Vite React frontend scaffold (kept without `node_modules` until Phase 7 to save storage).
 
 ## 8. Handoff note
-- State: Phase 4 DONE (50% overall). Ready for Phase 5.
+- State: Phase 5 DONE (56% overall). Ready for Phase 6.
 - Half-finished work: none
 - Gotchas: Supabase Python client has no multi-statement transactions, so use RPC functions for atomic operations. Also `service_role` needs explicit `GRANT ALL ON ALL TABLES/SEQUENCES IN SCHEMA public TO service_role` (included in `schema.sql`).
-- Resume: Start Phase 5 — verify input validation, auth guard on every protected route, unit tests, and Supabase RLS isolation.
+- Resume: Start Phase 6 — build `backend/cli.py` using stdlib only and calling the same services as the API.

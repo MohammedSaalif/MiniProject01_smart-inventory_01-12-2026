@@ -246,12 +246,20 @@ def create_offer(data: dict) -> dict:
     prod_id = _to_int(data.get("prod_id"), "prod_id", 1)
     if not dao.get_product(prod_id):
         raise AppError("NOT_FOUND", f"Product {prod_id} not found.", 404)
-    pct = Decimal(str(data.get("discount_percent", -1)))
+    try:
+        pct = Decimal(str(data.get("discount_percent", -1)))
+    except (InvalidOperation, TypeError):
+        raise AppError("VALIDATION_ERROR", "'discount_percent' must be a number.", 400)
     if pct < 0 or pct > 100:
         raise AppError("VALIDATION_ERROR", "'discount_percent' must be between 0 and 100.", 400)
     start_str = _require_str(data, "start_date")
     end_str = _require_str(data, "end_date")
-    if date.fromisoformat(end_str) < date.fromisoformat(start_str):
+    try:
+        start_d = date.fromisoformat(start_str)
+        end_d = date.fromisoformat(end_str)
+    except ValueError:
+        raise AppError("VALIDATION_ERROR", "'start_date' and 'end_date' must be YYYY-MM-DD.", 400)
+    if end_d < start_d:
         raise AppError("VALIDATION_ERROR", "'end_date' must be >= 'start_date'.", 400)
     return dao.create_offer({
         "prod_id": prod_id,
