@@ -36,3 +36,11 @@ def get_supabase_client():
         from supabase import create_client
         _client = create_client(SUPABASE_URL, SUPABASE_SERVICE_KEY)
     return _client
+
+
+def get_auth_client():
+    """Return a fresh Supabase client for auth calls so the DB client's service_role header is never overwritten."""
+    if not SUPABASE_URL or not SUPABASE_SERVICE_KEY:
+        return None
+    from supabase import create_client
+    return create_client(SUPABASE_URL, SUPABASE_SERVICE_KEY)

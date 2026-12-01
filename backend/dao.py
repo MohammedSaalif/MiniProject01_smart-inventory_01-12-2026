@@ -1,7 +1,7 @@
 """Data Access Object (DAO) — the only module that talks to Supabase."""
 
 from typing import Any
-from config import AppError, get_supabase_client
+from config import AppError, get_auth_client, get_supabase_client
 
 
 def _db():
@@ -12,10 +12,18 @@ def _db():
     return sb
 
 
+def _auth():
+    """Return a fresh Supabase client for auth calls."""
+    sb = get_auth_client()
+    if sb is None:
+        raise AppError("DB_NOT_CONFIGURED", "Supabase credentials are not configured.", 500)
+    return sb
+
+
 # --- Auth ---
 def auth_sign_in(email: str, password: str) -> dict[str, Any]:
     """Authenticate user with Supabase Auth email+password."""
-    res = _db().auth.sign_in_with_password({"email": email, "password": password})
+    res = _auth().auth.sign_in_with_password({"email": email, "password": password})
     if not res.session or not res.user:
         raise AppError("INVALID_CREDENTIALS", "Invalid email or password.", 401)
     return {
@@ -26,7 +34,7 @@ def auth_sign_in(email: str, password: str) -> dict[str, Any]:
 
 def auth_get_user(token: str) -> dict[str, Any]:
     """Verify a Supabase JWT and return user info."""
-    res = _db().auth.get_user(token)
+    res = _auth().auth.get_user(token)
     if not res or not res.user:
         raise AppError("UNAUTHORIZED", "Invalid or expired token.", 401)
     return {"id": res.user.id, "email": res.user.email}
