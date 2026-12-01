@@ -7,6 +7,7 @@ from unittest.mock import patch
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from services.order_service import compute_order_totals, place_order, cancel_order
+from services.report_service import profit_loss_report, sales_report, to_csv
 
 
 def test_pricing_and_tax():
@@ -63,3 +64,26 @@ def test_place_then_cancel_restores_stock():
         cancelled = cancel_order(99)
         assert cancelled["status"] == "CANCELLED"
         assert stock[1] == 10
+
+
+def test_profit_loss_and_csv():
+    fake_orders = [
+        {
+            "order_date": "2026-12-01T10:00:00Z",
+            "subtotal": "200.00",
+            "discount_total": "20.00",
+            "tax_total": "9.00",
+            "total_amount": "189.00",
+            "order_items": [{"prod_id": 1, "quantity": 2, "price": "100.00", "unit_cost": "60.00"}],
+        }
+    ]
+    with patch("services.report_service.dao.list_orders_for_reports", return_value=fake_orders):
+        pl = profit_loss_report()
+        assert pl["net_revenue"] == "180.00"
+        assert pl["cogs"] == "120.00"
+        assert pl["gross_profit"] == "60.00"
+        daily = sales_report("daily")
+        assert daily[0]["period"] == "2026-12-01"
+        csv_out = to_csv(daily)
+        assert "period,order_count" in csv_out
+        assert "2026-12-01,1" in csv_out

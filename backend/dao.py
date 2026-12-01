@@ -325,3 +325,36 @@ def receive_purchase_order_rpc(po_id: int) -> None:
 def list_all_supplier_products() -> list[dict]:
     """Return all supplier_products rows for auto-drafting POs."""
     return _db().table("supplier_products").select("*").execute().data
+
+
+# --- Reports ---
+def list_orders_for_reports(date_from: str | None = None, date_to: str | None = None, branch_id: int | None = None) -> list[dict]:
+    """Return non-cancelled orders with items and customer names for reporting."""
+    q = (
+        _db().table("orders")
+        .select("order_id, cust_id, branch_id, order_date, status, subtotal, discount_total, tax_total, total_amount, payment_status, customers(name), order_items(prod_id, quantity, price, unit_cost, products(name, sku, category))")
+        .neq("status", "CANCELLED")
+    )
+    if date_from:
+        q = q.gte("order_date", f"{date_from}T00:00:00Z")
+    if date_to:
+        q = q.lte("order_date", f"{date_to}T23:59:59Z")
+    if branch_id is not None:
+        q = q.eq("branch_id", branch_id)
+    return q.order("order_date", desc=True).execute().data
+
+
+def list_purchases_for_reports(date_from: str | None = None, date_to: str | None = None, branch_id: int | None = None) -> list[dict]:
+    """Return received purchase orders for supplier purchase reporting."""
+    q = (
+        _db().table("purchase_orders")
+        .select("po_id, supplier_id, branch_id, status, total_cost, created_at, received_at, suppliers(name)")
+        .eq("status", "RECEIVED")
+    )
+    if date_from:
+        q = q.gte("received_at", f"{date_from}T00:00:00Z")
+    if date_to:
+        q = q.lte("received_at", f"{date_to}T23:59:59Z")
+    if branch_id is not None:
+        q = q.eq("branch_id", branch_id)
+    return q.order("received_at", desc=True).execute().data
