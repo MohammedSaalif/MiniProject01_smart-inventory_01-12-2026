@@ -197,28 +197,62 @@ def _local_date(iso_ts: str) -> str:
 
 
 def dashboard_summary(branch_id: int | None = None) -> dict:
-    """Return KPIs, 30-day sales trend, and top 5 products for the dashboard."""
+    """Return KPIs, 30-day sales trend, category breakdown, P&L, low-stock items, and top products."""
     today_str = date.today().isoformat()
     start_30 = (date.today() - timedelta(days=29)).isoformat()
 
     orders_30 = dao.list_orders_for_reports(start_30, today_str, branch_id)
     today_sales = Decimal("0.00")
     today_orders = 0
+    net_rev_30 = Decimal("0.00")
+    cogs_30 = Decimal("0.00")
+    cat_agg: dict[str, dict] = {}
+
     for o in orders_30:
         if _local_date(o["order_date"]) == today_str:
             today_sales += Decimal(str(o["total_amount"]))
             today_orders += 1
+        net_rev_30 += Decimal(str(o["subtotal"])) - Decimal(str(o["discount_total"]))
+        for item in o.get("order_items", []):
+            qty = int(item["quantity"])
+            cogs_30 += Decimal(str(item["unit_cost"])) * qty
+            cat = (item.get("products") or {}).get("category") or "Other"
+            c_entry = cat_agg.setdefault(cat, {"category": cat, "revenue": Decimal("0.00"), "units": 0})
+            c_entry["revenue"] += Decimal(str(item["price"])) * qty
+            c_entry["units"] += qty
+
+    gross_profit_30 = net_rev_30 - cogs_30
+    margin_30 = (gross_profit_30 / net_rev_30 * Decimal("100")) if net_rev_30 > 0 else Decimal("0.00")
+    category_sales = [
+        {"category": c["category"], "revenue": float(c["revenue"].quantize(Decimal("0.01"))), "units": c["units"]}
+        for c in sorted(cat_agg.values(), key=lambda x: x["revenue"], reverse=True)
+    ]
 
     dues = dao.list_pending_dues(branch_id)
     dues_total = sum((Decimal(str(d["total_amount"])) for d in dues), Decimal("0.00"))
     low_stock = inv_svc.get_low_stock(branch_id)
+    low_items = [
+        {
+            "prod_id": r["prod_id"],
+            "name": (r.get("products") or {}).get("name", f"Prod #{r['prod_id']}"),
+            "branch": (r.get("branches") or {}).get("name", ""),
+            "quantity": r["quantity"],
+            "reorder_level": (r.get("products") or {}).get("reorder_level", 0),
+        }
+        for r in sorted(low_stock, key=lambda x: x["quantity"])[:6]
+    ]
 
     return {
         "today_sales": _q(today_sales),
         "today_orders": today_orders,
+        "revenue_30d": _q(net_rev_30),
+        "gross_profit_30d": _q(gross_profit_30),
+        "margin_30d_pct": _q(margin_30),
         "low_stock_count": len(low_stock),
+        "low_stock_items": low_items,
         "pending_dues_count": len(dues),
         "pending_dues_amount": _q(dues_total),
+        "category_sales": category_sales,
         "sales_30_days": sales_report("daily", start_30, today_str, branch_id),
         "top_products": top_products_report(start_30, today_str, branch_id, limit=5),
     }
