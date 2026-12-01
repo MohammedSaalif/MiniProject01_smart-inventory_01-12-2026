@@ -608,3 +608,6 @@ GRANT EXECUTE ON FUNCTION cancel_order(BIGINT) TO service_role;
 GRANT EXECUTE ON FUNCTION receive_purchase_order(BIGINT) TO service_role;
 GRANT EXECUTE ON FUNCTION process_return(TEXT, BIGINT, BIGINT, JSONB, TEXT) TO service_role;
 GRANT EXECUTE ON FUNCTION adjust_stock(BIGINT, BIGINT, INTEGER, TEXT) TO service_role;
+
+GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO service_role;
