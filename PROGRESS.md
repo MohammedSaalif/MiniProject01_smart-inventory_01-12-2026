@@ -3,15 +3,15 @@
 > Any AI agent or human must be able to continue from this file alone. Spec lives in `.github/copilot-instructions.md`.
 
 **Last updated:** 2026-12-01
-**Overall progress:** 4% done | 96% left
+**Overall progress:** 7% done | 93% left
 **Current phase:** 1 (Database)
-**NEXT ACTION:** Write `supabase/schema.sql` (tables, indexes, RPC functions, RLS, revokes) and guide the student to run it in the Supabase SQL Editor.
+**NEXT ACTION:** Student pastes `supabase/schema.sql` into the Supabase SQL Editor and runs it; then we verify the 15 tables, 6 RPC functions, and RLS.
 
 ## 1. Dashboard
 | # | Phase | Weight | Status (TODO / IN-PROGRESS / DONE) | % of phase |
 |---|---|---|---|---|
 | 0 | Setup | 4 | DONE | 100 |
-| 1 | Database (schema.sql, RPC, RLS) | 10 | TODO | 0 |
+| 1 | Database (schema.sql, RPC, RLS) | 10 | IN-PROGRESS | 25 |
 | 2 | Backend core (dao, services, routes, auth) | 14 | TODO | 0 |
 | 3 | Orders, payments, returns, purchase orders | 14 | TODO | 0 |
 | 4 | Reports + dashboard | 8 | TODO | 0 |
@@ -25,7 +25,7 @@ Progress % = sum of finished phase weights + proportional weight of the phase in
 
 ## 2. Task checklist (tick when verified)
 **Phase 0:** [x] folders created [x] venv + `pip install -r requirements.txt` [x] Node installed, Vite frontend scaffolded (`npm install` deferred to Phase 7 to save disk space) [x] Supabase project created [x] `backend/.env` filled (by student) [x] `/api/health` works [x] first git commit
-**Phase 1:** [ ] schema.sql written [ ] run in Supabase SQL Editor [ ] 20+ tables/functions verified [ ] RLS enabled, function execute revoked
+**Phase 1:** [x] schema.sql written [ ] run in Supabase SQL Editor [ ] 20+ tables/functions verified [ ] RLS enabled, function execute revoked
 **Phase 2:** [ ] config + dao [ ] products/branches/stock [ ] customers [ ] suppliers + supplier_products [ ] offers [ ] low-stock [ ] auth (login, guard) [ ] error handlers
 **Phase 3:** [ ] pricing/preview [ ] place_order [ ] pay_order [ ] cancel_order + refund [ ] returns (customer + supplier) [ ] purchase orders (create/receive/auto-draft) [ ] invoice [ ] test: place→cancel restores stock
 **Phase 4:** [ ] daily/monthly sales [ ] top products [ ] purchases report [ ] profit & loss [ ] stock summary [ ] top customers [ ] dashboard endpoint [ ] CSV export
@@ -54,6 +54,7 @@ Draft message: "Sir, our approved document lists CLI-only and no AI under exclus
 - (none yet)
 
 ## 7. Session log (newest first)
+- 2026-12-01: Phase 1 started. Wrote `supabase/schema.sql` (15 tables, 17 indexes, 6 atomic RPC functions, RLS on all tables, and function revokes).
 - 2026-12-01: Phase 0 completed. Moved student's Supabase keys from `backend/.env.example` into git-ignored `backend/.env`, verified `/api/health` returns `supabase_configured: true`.
 - 2026-12-01: Phase 0 started. Created folder skeleton, Python 3.12 `.venv` with all backend packages, minimal `backend/app.py` (`/api/health` verified 200 OK), and Vite React frontend scaffold (kept without `node_modules` until Phase 7 to save storage).
 
