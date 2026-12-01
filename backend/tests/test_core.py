@@ -16,6 +16,7 @@ from ai.forecast import _exp_smooth_forecast, backtest_mae
 from ai.anomaly import detect_anomalies_from_series
 from ai.basket import compute_basket_suggestions
 from ai.agents import get_command_center
+from ai import assistant
 import config
 
 
@@ -189,3 +190,24 @@ def test_ai_command_center_and_survival_mode():
         assert crisis["survival_mode"] is True
         assert crisis["pricing_agent"]["recommendations"][0]["recommended_discount_pct"] > normal["pricing_agent"]["recommendations"][0]["recommended_discount_pct"]
         assert "SURVIVAL MODE" in crisis["founder_agent"]["headline"]
+
+
+def test_nvidia_assistant_tool_calling():
+    class FakeResp:
+        def __init__(self, msg):
+            self.status_code = 200
+            self._msg = msg
+        def json(self):
+            return {"choices": [{"message": self._msg}]}
+
+    calls = [
+        FakeResp({"role": "assistant", "tool_calls": [{"id": "c1", "function": {"name": "get_sales_summary", "arguments": "{}"}}]}),
+        FakeResp({"role": "assistant", "content": "Gross profit is ₹60.00."}),
+    ]
+    with patch.object(assistant, "NVIDIA_API_KEY", "nvapi-test"), \
+         patch("ai.assistant.rep_svc.profit_loss_report", return_value={"gross_profit": "60.00"}), \
+         patch("ai.assistant.httpx.post", side_effect=calls):
+        res = assistant.ask_store("What is my gross profit?")
+        assert res["configured"] is True
+        assert "60.00" in res["answer"]
+        assert res["data_used"][0]["tool"] == "get_sales_summary"

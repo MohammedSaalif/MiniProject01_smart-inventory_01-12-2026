@@ -1,13 +1,19 @@
-"""Ask-your-store read-only LLM assistant with masked customer PII and tool whitelist."""
+"""Ask-your-store read-only LLM assistant (NVIDIA NIM / Anthropic) with masked PII and tool whitelist."""
 
+import json
 import time
-from config import ANTHROPIC_API_KEY, AppError, LLM_MODEL
+import httpx
+from config import ANTHROPIC_API_KEY, AppError, LLM_MODEL, NVIDIA_API_KEY
 from ai import forecast as fc_svc
 from services import inventory_service as inv_svc
 from services import payment_service as pay_svc
 from services import report_service as rep_svc
 
 _RATE_LOG: list[float] = []
+SYSTEM_PROMPT = (
+    "You are a concise retail store analyst. Use the read-only tools provided "
+    "to answer the manager's question accurately using real numbers."
+)
 
 
 def _check_rate_limit(max_per_min: int = 15) -> None:
@@ -58,42 +64,53 @@ TOOLS_MAP = {
 }
 
 
-def _call_llm(messages: list[dict], tools: list[dict]):
-    """Provider wrapper for Anthropic tool-calling."""
-    import anthropic
-    client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
-    model = LLM_MODEL or "claude-3-5-haiku-latest"
-    return client.messages.create(
-        model=model,
-        max_tokens=600,
-        system="You are a concise retail store analyst. Use the read-only tools provided to answer the manager's question accurately using real numbers.",
-        tools=tools,
-        messages=messages,
-    )
-
-
-def ask_store(question: str) -> dict:
-    """Answer a manager question using whitelisted read-only tools (max 4 tool calls)."""
-    q = (question or "").strip()
-    if not q:
-        raise AppError("VALIDATION_ERROR", "'question' is required.", 400)
-    if not ANTHROPIC_API_KEY:
-        return {
-            "configured": False,
-            "answer": "Assistant not configured (set ANTHROPIC_API_KEY in backend/.env to enable LLM chat).",
-            "data_used": [],
-        }
-    _check_rate_limit()
-
-    tool_defs = [
-        {"name": name, "description": desc, "input_schema": {"type": "object", "properties": {}}}
-        for name, (desc, _) in TOOLS_MAP.items()
+def _ask_nvidia(question: str) -> dict:
+    """Call NVIDIA NIM OpenAI-compatible chat/completions with tool calling (max 4 calls)."""
+    model = LLM_MODEL or "qwen/qwen3.5-122b-a10b"
+    tools = [
+        {"type": "function", "function": {"name": n, "description": desc, "parameters": {"type": "object", "properties": {}}}}
+        for n, (desc, _) in TOOLS_MAP.items()
     ]
-    messages = [{"role": "user", "content": q}]
+    messages = [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": question}]
     data_used = []
 
     for _ in range(4):
-        resp = _call_llm(messages, tool_defs)
+        resp = httpx.post(
+            "https://integrate.api.nvidia.com/v1/chat/completions",
+            headers={"Authorization": f"Bearer {NVIDIA_API_KEY}", "Content-Type": "application/json"},
+            json={"model": model, "messages": messages, "tools": tools, "temperature": 0.2, "max_tokens": 700},
+            timeout=30.0,
+        )
+        if resp.status_code >= 400:
+            raise AppError("LLM_ERROR", f"NVIDIA API error ({resp.status_code}): {resp.text[:200]}", 502)
+
+        msg = resp.json()["choices"][0]["message"]
+        tool_calls = msg.get("tool_calls") or []
+        if not tool_calls:
+            return {"configured": True, "answer": msg.get("content") or "", "data_used": data_used}
+
+        messages.append(msg)
+        for tc in tool_calls:
+            name = tc["function"]["name"]
+            fn = TOOLS_MAP.get(name, (None, lambda: {"error": "Unknown tool"}))[1]
+            res = fn()
+            data_used.append({"tool": name, "output": res})
+            messages.append({"role": "tool", "tool_call_id": tc["id"], "content": json.dumps(res, default=str)})
+
+    return {"configured": True, "answer": "Reached tool call limit; see data used below.", "data_used": data_used}
+
+
+def _ask_anthropic(question: str) -> dict:
+    """Call Anthropic Messages API with tool calling (max 4 calls)."""
+    import anthropic
+    client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
+    model = LLM_MODEL or "claude-3-5-haiku-latest"
+    tools = [{"name": n, "description": desc, "input_schema": {"type": "object", "properties": {}}} for n, (desc, _) in TOOLS_MAP.items()]
+    messages = [{"role": "user", "content": question}]
+    data_used = []
+
+    for _ in range(4):
+        resp = client.messages.create(model=model, max_tokens=600, system=SYSTEM_PROMPT, tools=tools, messages=messages)
         tool_uses = [b for b in resp.content if b.type == "tool_use"]
         if not tool_uses:
             text = "\n".join(b.text for b in resp.content if b.type == "text")
@@ -109,3 +126,18 @@ def ask_store(question: str) -> dict:
         messages.append({"role": "user", "content": tool_results})
 
     return {"configured": True, "answer": "Reached tool call limit; see data used below.", "data_used": data_used}
+
+
+def ask_store(question: str) -> dict:
+    """Answer a manager question using whitelisted read-only tools."""
+    q = (question or "").strip()
+    if not q:
+        raise AppError("VALIDATION_ERROR", "'question' is required.", 400)
+    if not NVIDIA_API_KEY and not ANTHROPIC_API_KEY:
+        return {
+            "configured": False,
+            "answer": "Assistant not configured (set NVIDIA_API_KEY or ANTHROPIC_API_KEY in backend/.env).",
+            "data_used": [],
+        }
+    _check_rate_limit()
+    return _ask_nvidia(q) if NVIDIA_API_KEY else _ask_anthropic(q)

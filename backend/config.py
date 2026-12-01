@@ -11,6 +11,7 @@ SUPABASE_SERVICE_KEY = os.getenv("SUPABASE_SERVICE_KEY", "").strip()
 TAX_RATE = Decimal(os.getenv("TAX_RATE", "0.05"))
 ENABLE_AI = os.getenv("ENABLE_AI", "true").lower() == "true"
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "").strip()
+NVIDIA_API_KEY = os.getenv("NVIDIA_API_KEY", "").strip()
 LLM_MODEL = os.getenv("LLM_MODEL", "").strip()
 CORS_ORIGIN = os.getenv("CORS_ORIGIN", "http://localhost:5173")
 
