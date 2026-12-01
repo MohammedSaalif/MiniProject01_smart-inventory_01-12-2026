@@ -3,9 +3,9 @@
 > Any AI agent or human must be able to continue from this file alone. Spec lives in `.github/copilot-instructions.md`.
 
 **Last updated:** 2026-12-01
-**Overall progress:** 28% done | 72% left
-**Current phase:** 3 (Orders, payments, returns, purchase orders)
-**NEXT ACTION:** Build Phase 3: order totals/preview, place/pay/cancel via RPC, returns, purchase orders (create/receive/auto-draft), invoice, and the place→cancel stock restoration test.
+**Overall progress:** 42% done | 58% left
+**Current phase:** 4 (Reports + dashboard)
+**NEXT ACTION:** Build Phase 4: `backend/services/report_service.py` and `backend/routes/reports.py` (daily/monthly sales, top products, purchases, profit & loss, stock summary, top customers, dashboard KPIs, and `?format=csv` export).
 
 ## 1. Dashboard
 | # | Phase | Weight | Status (TODO / IN-PROGRESS / DONE) | % of phase |
@@ -13,7 +13,7 @@
 | 0 | Setup | 4 | DONE | 100 |
 | 1 | Database (schema.sql, RPC, RLS) | 10 | DONE | 100 |
 | 2 | Backend core (dao, services, routes, auth) | 14 | DONE | 100 |
-| 3 | Orders, payments, returns, purchase orders | 14 | TODO | 0 |
+| 3 | Orders, payments, returns, purchase orders | 14 | DONE | 100 |
 | 4 | Reports + dashboard | 8 | TODO | 0 |
 | 5 | Security, validation, tests | 6 | TODO | 0 |
 | 6 | CLI | 6 | TODO | 0 |
@@ -27,7 +27,7 @@ Progress % = sum of finished phase weights + proportional weight of the phase in
 **Phase 0:** [x] folders created [x] venv + `pip install -r requirements.txt` [x] Node installed, Vite frontend scaffolded (`npm install` deferred to Phase 7 to save disk space) [x] Supabase project created [x] `backend/.env` filled (by student) [x] `/api/health` works [x] first git commit
 **Phase 1:** [x] schema.sql written [x] run in Supabase SQL Editor [x] 20+ tables/functions verified [x] RLS enabled, function execute revoked
 **Phase 2:** [x] config + dao [x] products/branches/stock [x] customers [x] suppliers + supplier_products [x] offers [x] low-stock [x] auth (login, guard) [x] error handlers
-**Phase 3:** [ ] pricing/preview [ ] place_order [ ] pay_order [ ] cancel_order + refund [ ] returns (customer + supplier) [ ] purchase orders (create/receive/auto-draft) [ ] invoice [ ] test: place→cancel restores stock
+**Phase 3:** [x] pricing/preview [x] place_order [x] pay_order [x] cancel_order + refund [x] returns (customer + supplier) [x] purchase orders (create/receive/auto-draft) [x] invoice [x] test: place→cancel restores stock
 **Phase 4:** [ ] daily/monthly sales [ ] top products [ ] purchases report [ ] profit & loss [ ] stock summary [ ] top customers [ ] dashboard endpoint [ ] CSV export
 **Phase 5:** [ ] validation on all inputs [ ] auth on all routes [ ] unit tests green [ ] RLS verified (anon key cannot read)
 **Phase 6:** [ ] CLI commands for products, customers, suppliers, POs, orders, returns, reports, receipt
@@ -42,7 +42,7 @@ Progress % = sum of finished phase weights + proportional weight of the phase in
 
 ## 4. Environment / manual steps status
 - Supabase project URL: (not recorded here; keys only in backend/.env)
-- Manager login user created in Supabase Auth: NO
+- Manager login user created in Supabase Auth: YES
 - schema.sql applied: YES
 - LLM API key configured: NO (optional)
 
@@ -54,6 +54,7 @@ Draft message: "Sir, our approved document lists CLI-only and no AI under exclus
 - (none yet)
 
 ## 7. Session log (newest first)
+- 2026-12-01: Phase 3 completed. Built `order_service.py`, `payment_service.py`, `routes/sales.py`, and `tests/test_core.py` (3/3 unit tests passing + live Supabase RPC place→cancel stock test verified 10→7→10; 43 total routes).
 - 2026-12-01: Phase 2 completed. Built `backend/config.py`, `backend/dao.py`, `backend/services/inventory_service.py`, `backend/routes/inventory.py`, and `backend/app.py` (auth guard, `/api/auth/login`, `/api/auth/me`, error handlers; 29 routes verified).
 - 2026-12-01: Phase 1 completed. Applied `supabase/schema.sql` + `service_role` table/sequence grants in Supabase; verified all 15 tables and 6 RPC functions live.
 - 2026-12-01: Phase 1 started. Wrote `supabase/schema.sql` (15 tables, 17 indexes, 6 atomic RPC functions, RLS on all tables, and function revokes).
@@ -61,7 +62,7 @@ Draft message: "Sir, our approved document lists CLI-only and no AI under exclus
 - 2026-12-01: Phase 0 started. Created folder skeleton, Python 3.12 `.venv` with all backend packages, minimal `backend/app.py` (`/api/health` verified 200 OK), and Vite React frontend scaffold (kept without `node_modules` until Phase 7 to save storage).
 
 ## 8. Handoff note
-- State: Phase 2 DONE (28% overall). Ready for Phase 3.
+- State: Phase 3 DONE (42% overall). Ready for Phase 4.
 - Half-finished work: none
 - Gotchas: Supabase Python client has no multi-statement transactions, so use RPC functions for atomic operations. Also `service_role` needs explicit `GRANT ALL ON ALL TABLES/SEQUENCES IN SCHEMA public TO service_role` (included in `schema.sql`).
-- Resume: Start Phase 3 — add DAO/services/routes for orders, payments, returns, purchase orders, invoice, and place→cancel stock restoration test. Student still needs to create a Manager user in Supabase Auth (Section 4).
+- Resume: Start Phase 4 — build `report_service.py` and `routes/reports.py` (all 6 reports + dashboard + `?format=csv`).

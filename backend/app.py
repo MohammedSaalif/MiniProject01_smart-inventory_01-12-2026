@@ -6,6 +6,7 @@ from postgrest.exceptions import APIError
 import dao
 from config import AppError, CORS_ORIGIN, ENABLE_AI, get_supabase_client
 from routes.inventory import inventory_bp
+from routes.sales import sales_bp
 
 app = Flask(__name__)
 CORS(app, origins=[CORS_ORIGIN])
@@ -96,6 +97,7 @@ def me():
 
 
 app.register_blueprint(inventory_bp)
+app.register_blueprint(sales_bp)
 
 if __name__ == "__main__":
     app.run(debug=True, port=5000)

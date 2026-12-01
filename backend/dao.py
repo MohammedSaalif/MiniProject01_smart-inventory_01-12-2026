@@ -183,3 +183,145 @@ def delete_offer(offer_id: int) -> bool:
     """Delete a discount offer by ID."""
     rows = _db().table("discounts").delete().eq("offer_id", offer_id).execute().data
     return len(rows) > 0
+
+
+def list_active_discounts(prod_ids: list[int], today_iso: str) -> list[dict]:
+    """Return active discount rows for given product IDs on today's date."""
+    if not prod_ids:
+        return []
+    return (
+        _db().table("discounts")
+        .select("prod_id, discount_percent")
+        .in_("prod_id", prod_ids)
+        .lte("start_date", today_iso)
+        .gte("end_date", today_iso)
+        .execute()
+        .data
+    )
+
+
+def get_products_by_ids(prod_ids: list[int]) -> list[dict]:
+    """Fetch multiple products by ID list."""
+    if not prod_ids:
+        return []
+    return _db().table("products").select("*").in_("prod_id", prod_ids).execute().data
+
+
+# --- Orders & Payments ---
+def place_order_rpc(
+    cust_id: int, branch_id: int, items: list[dict],
+    subtotal: str, discount_total: str, tax_total: str, total: str,
+) -> int:
+    """Call atomic place_order RPC and return new order_id."""
+    return _db().rpc("place_order", {
+        "p_cust_id": cust_id,
+        "p_branch_id": branch_id,
+        "p_items": items,
+        "p_subtotal": subtotal,
+        "p_discount_total": discount_total,
+        "p_tax_total": tax_total,
+        "p_total": total,
+    }).execute().data
+
+
+def pay_order_rpc(order_id: int, method: str) -> None:
+    """Call atomic pay_order RPC."""
+    _db().rpc("pay_order", {"p_order_id": order_id, "p_method": method}).execute()
+
+
+def cancel_order_rpc(order_id: int) -> None:
+    """Call atomic cancel_order RPC."""
+    _db().rpc("cancel_order", {"p_order_id": order_id}).execute()
+
+
+def list_orders(status: str | None = None, payment_status: str | None = None, branch_id: int | None = None) -> list[dict]:
+    """Return orders with customer and branch summary."""
+    q = _db().table("orders").select("*, customers(name, email, phone), branches(name)")
+    if status:
+        q = q.eq("status", status)
+    if payment_status:
+        q = q.eq("payment_status", payment_status)
+    if branch_id is not None:
+        q = q.eq("branch_id", branch_id)
+    return q.order("order_date", desc=True).execute().data
+
+
+def get_order_full(order_id: int) -> dict | None:
+    """Return a single order with customer, branch, items, and payment."""
+    rows = (
+        _db().table("orders")
+        .select("*, customers(*), branches(*), order_items(*, products(name, sku)), payments(*)")
+        .eq("order_id", order_id)
+        .limit(1)
+        .execute()
+        .data
+    )
+    return rows[0] if rows else None
+
+
+def list_pending_dues(branch_id: int | None = None) -> list[dict]:
+    """Return PLACED orders with PENDING payment."""
+    return list_orders(status="PLACED", payment_status="PENDING", branch_id=branch_id)
+
+
+# --- Returns ---
+def process_return_rpc(kind: str, ref_id: int, branch_id: int, items: list[dict], reason: str) -> int:
+    """Call atomic process_return RPC and return return_id."""
+    return _db().rpc("process_return", {
+        "p_kind": kind,
+        "p_ref_id": ref_id,
+        "p_branch_id": branch_id,
+        "p_items": items,
+        "p_reason": reason,
+    }).execute().data
+
+
+# --- Purchase Orders ---
+def list_purchase_orders(status: str | None = None, branch_id: int | None = None) -> list[dict]:
+    """Return purchase orders with supplier, branch, and items."""
+    q = _db().table("purchase_orders").select(
+        "*, suppliers(name), branches(name), purchase_order_items(*, products(name, sku))"
+    )
+    if status:
+        q = q.eq("status", status)
+    if branch_id is not None:
+        q = q.eq("branch_id", branch_id)
+    return q.order("created_at", desc=True).execute().data
+
+
+def get_purchase_order(po_id: int) -> dict | None:
+    """Return a single purchase order with items."""
+    rows = (
+        _db().table("purchase_orders")
+        .select("*, suppliers(*), branches(*), purchase_order_items(*, products(name, sku))")
+        .eq("po_id", po_id)
+        .limit(1)
+        .execute()
+        .data
+    )
+    return rows[0] if rows else None
+
+
+def create_purchase_order(po_data: dict, items: list[dict]) -> dict:
+    """Insert a purchase order and its line items."""
+    po = _db().table("purchase_orders").insert(po_data).execute().data[0]
+    for item in items:
+        item["po_id"] = po["po_id"]
+    _db().table("purchase_order_items").insert(items).execute()
+    return get_purchase_order(po["po_id"])
+
+
+def update_purchase_order_status(po_id: int, status: str) -> dict | None:
+    """Update purchase order status."""
+    rows = _db().table("purchase_orders").update({"status": status}).eq("po_id", po_id).execute().data
+    return rows[0] if rows else None
+
+
+def receive_purchase_order_rpc(po_id: int) -> None:
+    """Call atomic receive_purchase_order RPC."""
+    _db().rpc("receive_purchase_order", {"p_po_id": po_id}).execute()
+
+
+def list_all_supplier_products() -> list[dict]:
+    """Return all supplier_products rows for auto-drafting POs."""
+    return _db().table("supplier_products").select("*").execute().data

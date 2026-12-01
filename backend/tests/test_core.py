@@ -1,0 +1,65 @@
+"""Unit tests for core pricing, discount precedence, and stock rollback."""
+
+import os
+import sys
+from unittest.mock import patch
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+
+from services.order_service import compute_order_totals, place_order, cancel_order
+
+
+def test_pricing_and_tax():
+    products = {
+        1: {"prod_id": 1, "name": "Widget", "sku": "W-1", "price": "100.00", "cost_price": "60.00"},
+    }
+    res = compute_order_totals([{"prod_id": 1, "quantity": 2}], products, [])
+    assert res["subtotal"] == "200.00"
+    assert res["discount_total"] == "0.00"
+    assert res["tax_total"] == "10.00"
+    assert res["total_amount"] == "210.00"
+
+
+def test_highest_active_discount_precedence():
+    products = {
+        1: {"prod_id": 1, "name": "Widget", "sku": "W-1", "price": "100.00", "cost_price": "60.00"},
+    }
+    discounts = [
+        {"prod_id": 1, "discount_percent": "10.00"},
+        {"prod_id": 1, "discount_percent": "25.00"},
+        {"prod_id": 1, "discount_percent": "15.00"},
+    ]
+    res = compute_order_totals([{"prod_id": 1, "quantity": 1}], products, discounts)
+    assert res["discount_total"] == "25.00"
+    assert res["tax_total"] == "3.75"
+    assert res["total_amount"] == "78.75"
+
+
+def test_place_then_cancel_restores_stock():
+    stock = {1: 10}
+    orders = {}
+    products = {1: {"prod_id": 1, "name": "Widget", "sku": "W-1", "price": "50.00", "cost_price": "30.00"}}
+
+    def fake_place_rpc(cust_id, branch_id, items, sub, disc, tax, total):
+        for i in items:
+            stock[i["prod_id"]] -= i["quantity"]
+        orders[99] = {"order_id": 99, "status": "PLACED", "payment_status": "PENDING", "items": items}
+        return 99
+
+    def fake_cancel_rpc(order_id):
+        for i in orders[order_id]["items"]:
+            stock[i["prod_id"]] += i["quantity"]
+        orders[order_id]["status"] = "CANCELLED"
+
+    with patch("services.order_service.inv_svc.get_customer", return_value={"cust_id": 1}), \
+         patch("services.order_service.dao.get_products_by_ids", return_value=[products[1]]), \
+         patch("services.order_service.dao.list_active_discounts", return_value=[]), \
+         patch("services.order_service.dao.place_order_rpc", side_effect=fake_place_rpc), \
+         patch("services.order_service.dao.cancel_order_rpc", side_effect=fake_cancel_rpc), \
+         patch("services.order_service.dao.get_order_full", side_effect=lambda oid: orders[oid]):
+        placed = place_order({"cust_id": 1, "branch_id": 1, "items": [{"prod_id": 1, "quantity": 4}]})
+        assert placed["status"] == "PLACED"
+        assert stock[1] == 6
+        cancelled = cancel_order(99)
+        assert cancelled["status"] == "CANCELLED"
+        assert stock[1] == 10
