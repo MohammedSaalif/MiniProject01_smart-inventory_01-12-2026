@@ -1,0 +1,63 @@
+# PROGRESS.md — Smart Inventory & Sales Management System (live state; update after EVERY task)
+
+> Any AI agent or human must be able to continue from this file alone. Spec lives in `.github/copilot-instructions.md`.
+
+**Last updated:** 2026-12-01
+**Overall progress:** 3% done | 97% left
+**Current phase:** 0 (Setup)
+**NEXT ACTION:** Student creates the Supabase project and fills `backend/.env`, then we verify `/api/health` shows `supabase_configured: true` and finish Phase 0.
+
+## 1. Dashboard
+| # | Phase | Weight | Status (TODO / IN-PROGRESS / DONE) | % of phase |
+|---|---|---|---|---|
+| 0 | Setup | 4 | IN-PROGRESS | 70 |
+| 1 | Database (schema.sql, RPC, RLS) | 10 | TODO | 0 |
+| 2 | Backend core (dao, services, routes, auth) | 14 | TODO | 0 |
+| 3 | Orders, payments, returns, purchase orders | 14 | TODO | 0 |
+| 4 | Reports + dashboard | 8 | TODO | 0 |
+| 5 | Security, validation, tests | 6 | TODO | 0 |
+| 6 | CLI | 6 | TODO | 0 |
+| 7 | React frontend | 16 | TODO | 0 |
+| 8 | AI extension | 14 | TODO | 0 |
+| 9 | Seed, polish, docs, deploy | 8 | TODO | 0 |
+
+Progress % = sum of finished phase weights + proportional weight of the phase in progress.
+
+## 2. Task checklist (tick when verified)
+**Phase 0:** [x] folders created [x] venv + `pip install -r requirements.txt` [x] Node installed, Vite frontend scaffolded (`npm install` deferred to Phase 7 to save disk space) [ ] Supabase project created [ ] `backend/.env` filled (by student) [x] `/api/health` works [x] first git commit
+**Phase 1:** [ ] schema.sql written [ ] run in Supabase SQL Editor [ ] 20+ tables/functions verified [ ] RLS enabled, function execute revoked
+**Phase 2:** [ ] config + dao [ ] products/branches/stock [ ] customers [ ] suppliers + supplier_products [ ] offers [ ] low-stock [ ] auth (login, guard) [ ] error handlers
+**Phase 3:** [ ] pricing/preview [ ] place_order [ ] pay_order [ ] cancel_order + refund [ ] returns (customer + supplier) [ ] purchase orders (create/receive/auto-draft) [ ] invoice [ ] test: place→cancel restores stock
+**Phase 4:** [ ] daily/monthly sales [ ] top products [ ] purchases report [ ] profit & loss [ ] stock summary [ ] top customers [ ] dashboard endpoint [ ] CSV export
+**Phase 5:** [ ] validation on all inputs [ ] auth on all routes [ ] unit tests green [ ] RLS verified (anon key cannot read)
+**Phase 6:** [ ] CLI commands for products, customers, suppliers, POs, orders, returns, reports, receipt
+**Phase 7:** [ ] Vite setup + api.js + ui.jsx [ ] Login [ ] Dashboard [ ] Products [ ] POS [ ] Orders [ ] Customers [ ] Suppliers/POs [ ] Reports [ ] branch selector [ ] print invoice [ ] AI Insights page shell
+**Phase 8:** [ ] forecast + backtest [ ] reorder plan + draft POs [ ] slow movers + suggested offers [ ] anomalies [ ] basket suggestions [ ] ask-your-store assistant [ ] feature flag ENABLE_AI tested off
+**Phase 9:** [ ] seed.py (demo data visible in AI) [ ] README (setup, diagrams, traceability table, extension disclosure) [ ] screenshots [ ] final clean-clone test [ ] optional deploy
+
+## 3. Decisions log (what + why; never silently reversed)
+- D1: Extensions (React UI, AI) are built on top of a complete document-compliant core + CLI; AI is switchable (`ENABLE_AI`). Reason: approved document excludes GUI and AI.
+- D2: React talks only to Flask; Flask talks to Supabase with the service-role key. Reason: keeps keys out of the browser (security requirement).
+- D3: Stock-changing operations are Postgres functions (RPC). Reason: atomic, concurrency-safe (reliability requirement).
+
+## 4. Environment / manual steps status
+- Supabase project URL: (not recorded here; keys only in backend/.env)
+- Manager login user created in Supabase Auth: NO
+- schema.sql applied: NO
+- LLM API key configured: NO (optional)
+
+## 5. Mentor approval for extensions (student to send; tick when answered)
+Draft message: "Sir, our approved document lists CLI-only and no AI under exclusions, but its Future Enhancements include a web UI, dashboards, advanced analytics and automated replenishment. We will first complete the full CLI-based core exactly as documented, then add a React web interface and a small demand-forecasting/reorder assistant as optional extensions that can be switched off. Is this acceptable for evaluation?"
+- Sent: NO   Answer:
+
+## 6. Known issues / risks
+- (none yet)
+
+## 7. Session log (newest first)
+- 2026-12-01: Phase 0 started. Created folder skeleton, Python 3.12 `.venv` with all backend packages, minimal `backend/app.py` (`/api/health` verified 200 OK), and Vite React frontend scaffold (kept without `node_modules` until Phase 7 to save storage).
+
+## 8. Handoff note
+- State: Phase 0 at 70%; waiting on student to create Supabase project and fill `backend/.env`.
+- Half-finished work: Phase 0 (Supabase project + `.env` verification).
+- Gotchas: Supabase Python client has no multi-statement transactions, so use RPC functions for atomic operations.
+- Resume: Verify `/api/health` returns `supabase_configured: true`, finish Phase 0, then start Phase 1 (`supabase/schema.sql`).
