@@ -81,6 +81,20 @@ def _ask_nvidia(question: str) -> dict:
             json={"model": model, "messages": messages, "tools": tools, "temperature": 0.2, "max_tokens": 700},
             timeout=30.0,
         )
+        if resp.status_code == 400 and not data_used:
+            # Fallback if the selected NIM model does not support OpenAI tool calling
+            snapshot = {name: fn() for name, (_, fn) in TOOLS_MAP.items()}
+            data_used = [{"tool": k, "output": v} for k, v in snapshot.items()]
+            fallback_msgs = [
+                {"role": "system", "content": SYSTEM_PROMPT + "\nStore data:\n" + json.dumps(snapshot, default=str)},
+                {"role": "user", "content": question},
+            ]
+            resp = httpx.post(
+                "https://integrate.api.nvidia.com/v1/chat/completions",
+                headers={"Authorization": f"Bearer {NVIDIA_API_KEY}", "Content-Type": "application/json"},
+                json={"model": model, "messages": fallback_msgs, "temperature": 0.2, "max_tokens": 700},
+                timeout=30.0,
+            )
         if resp.status_code >= 400:
             raise AppError("LLM_ERROR", f"NVIDIA API error ({resp.status_code}): {resp.text[:200]}", 502)
 
