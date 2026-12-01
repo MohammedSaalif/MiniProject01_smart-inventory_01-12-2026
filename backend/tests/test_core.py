@@ -12,6 +12,10 @@ from services import inventory_service as inv_svc
 from services import payment_service as pay_svc
 from services.order_service import compute_order_totals, place_order, cancel_order, process_return
 from services.report_service import profit_loss_report, sales_report, to_csv
+from ai.forecast import _exp_smooth_forecast, backtest_mae
+from ai.anomaly import detect_anomalies_from_series
+from ai.basket import compute_basket_suggestions
+import config
 
 
 def test_pricing_and_tax():
@@ -120,3 +124,45 @@ def test_input_validation_errors():
             assert False, f"Expected AppError for {fn.__name__}"
         except AppError as e:
             assert e.status_code == 400
+
+
+def test_ai_forecast_and_backtest():
+    series = [10.0] * 40 + [14.0] * 20
+    fc, level, band = _exp_smooth_forecast(series, horizon=14)
+    assert len(fc) == 14
+    assert level > 10.0
+    bt = backtest_mae(series)
+    assert bt["model_mae"] is not None
+
+
+def test_ai_anomaly_detection():
+    series = [(f"2026-11-{d:02d}", 100.0 + (d % 3)) for d in range(1, 30)]
+    series.append(("2026-11-30", 500.0))
+    alerts = detect_anomalies_from_series(series, [{"prod_id": 1, "change_quantity": -15, "action_date": "2026-11-30", "note": "Damaged"}])
+    types = {a["type"] for a in alerts}
+    assert "SALES_SPIKE" in types
+    assert "LARGE_NEGATIVE_ADJUSTMENT" in types
+
+
+def test_ai_basket_suggestions():
+    baskets = [{1, 2}, {1, 2}, {1, 2, 3}, {4, 5}, {6, 7}]
+    prods = {2: {"prod_id": 2, "name": "Mouse", "sku": "M-1", "price": "20.00"}}
+    res = compute_basket_suggestions(baskets, [1], prods)
+    assert len(res) >= 1
+    assert res[0]["prod_id"] == 2
+    assert res[0]["lift"] > 1.0
+
+
+def test_enable_ai_flag_off():
+    client = app.test_client()
+    orig = config.ENABLE_AI
+    try:
+        config.ENABLE_AI = False
+        with patch("dao.auth_get_user", return_value={"id": "u1", "email": "m@test.com"}):
+            resp = client.get("/api/ai/anomalies", headers={"Authorization": "Bearer tok"})
+            assert resp.status_code == 503
+            assert resp.get_json()["error"] == "AI_DISABLED"
+            h = client.get("/api/health").get_json()
+            assert h["status"] == "ok"
+    finally:
+        config.ENABLE_AI = orig

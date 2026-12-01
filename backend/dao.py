@@ -358,3 +358,11 @@ def list_purchases_for_reports(date_from: str | None = None, date_to: str | None
     if branch_id is not None:
         q = q.eq("branch_id", branch_id)
     return q.order("received_at", desc=True).execute().data
+
+
+def list_inventory_logs(action_type: str | None = None, limit: int = 500) -> list[dict]:
+    """Return recent inventory logs with product info."""
+    q = _db().table("inventory_logs").select("*, products(name, sku)")
+    if action_type:
+        q = q.eq("action_type", action_type)
+    return q.order("action_date", desc=True).limit(limit).execute().data

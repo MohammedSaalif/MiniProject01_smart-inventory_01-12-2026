@@ -3,9 +3,9 @@
 > Any AI agent or human must be able to continue from this file alone. Spec lives in `.github/copilot-instructions.md`.
 
 **Last updated:** 2026-12-01
-**Overall progress:** 78% done | 22% left
-**Current phase:** 8 (AI extension)
-**NEXT ACTION:** Build Phase 8 (behind `ENABLE_AI`): `ai/forecast.py` (with backtest + reorder plan + draft POs), slow movers + suggested offers, `ai/anomaly.py`, `ai/basket.py`, `ai/assistant.py`, `routes/ai.py`, and wire `AIInsights.jsx`.
+**Overall progress:** 92% done | 8% left
+**Current phase:** 9 (Seed, polish, docs, deploy)
+**NEXT ACTION:** Build `backend/seed.py` (2 branches, ~30 products, 5 suppliers, ~25 customers, 90 days of orders with seasonality/anomaly/slow movers) and `README.md` (setup, mermaid architecture + ER diagrams, traceability table, extension disclosure), run final tests, and guide GitHub push + optional deploy + cleanup.
 
 ## 1. Dashboard
 | # | Phase | Weight | Status (TODO / IN-PROGRESS / DONE) | % of phase |
@@ -18,7 +18,7 @@
 | 5 | Security, validation, tests | 6 | DONE | 100 |
 | 6 | CLI | 6 | DONE | 100 |
 | 7 | React frontend | 16 | DONE | 100 |
-| 8 | AI extension | 14 | TODO | 0 |
+| 8 | AI extension | 14 | DONE | 100 |
 | 9 | Seed, polish, docs, deploy | 8 | TODO | 0 |
 
 Progress % = sum of finished phase weights + proportional weight of the phase in progress.
@@ -32,7 +32,7 @@ Progress % = sum of finished phase weights + proportional weight of the phase in
 **Phase 5:** [x] validation on all inputs [x] auth on all routes [x] unit tests green [x] RLS verified (anon key cannot read)
 **Phase 6:** [x] CLI commands for products, customers, suppliers, POs, orders, returns, reports, receipt
 **Phase 7:** [x] Vite setup + api.js + ui.jsx [x] Login [x] Dashboard [x] Products [x] POS [x] Orders [x] Customers [x] Suppliers/POs [x] Reports [x] branch selector [x] print invoice [x] AI Insights page shell
-**Phase 8:** [ ] forecast + backtest [ ] reorder plan + draft POs [ ] slow movers + suggested offers [ ] anomalies [ ] basket suggestions [ ] ask-your-store assistant [ ] feature flag ENABLE_AI tested off
+**Phase 8:** [x] forecast + backtest [x] reorder plan + draft POs [x] slow movers + suggested offers [x] anomalies [x] basket suggestions [x] ask-your-store assistant [x] feature flag ENABLE_AI tested off
 **Phase 9:** [ ] seed.py (demo data visible in AI) [ ] README (setup, diagrams, traceability table, extension disclosure) [ ] screenshots [ ] final clean-clone test [ ] optional deploy
 
 ## 3. Decisions log (what + why; never silently reversed)
@@ -54,6 +54,7 @@ Draft message: "Sir, our approved document lists CLI-only and no AI under exclus
 - (none yet)
 
 ## 7. Session log (newest first)
+- 2026-12-01: Phase 8 completed. Built `ai/forecast.py`, `ai/anomaly.py`, `ai/basket.py`, `ai/assistant.py`, `routes/ai.py`, and wired `AIInsights.jsx`; 10/10 pytest passing and `vite build` succeeded.
 - 2026-12-01: Phase 7 completed. Installed frontend npm packages (104 packages), built `api.js`, `index.css`, `ui.jsx`, `App.jsx`, and all 9 pages (`Login`, `Dashboard`, `Products`, `POS`, `Orders`, `Customers`, `Suppliers`, `Reports`, `AIInsights` shell); `vite build` passed cleanly.
 - 2026-12-01: Phase 6 completed. Built stdlib-only `backend/cli.py` using the same services as the API; verified `--help` and receipt formatting.
 - 2026-12-01: Phase 5 completed. Hardened offer validation, added auth-on-all-routes & input validation tests (6/6 pytest passing), and verified Supabase RLS blocks unauthenticated reads (HTTP 401).
@@ -66,7 +67,7 @@ Draft message: "Sir, our approved document lists CLI-only and no AI under exclus
 - 2026-12-01: Phase 0 started. Created folder skeleton, Python 3.12 `.venv` with all backend packages, minimal `backend/app.py` (`/api/health` verified 200 OK), and Vite React frontend scaffold (kept without `node_modules` until Phase 7 to save storage).
 
 ## 8. Handoff note
-- State: Phase 7 DONE (78% overall). Ready for Phase 8 (AI extension).
+- State: Phase 8 DONE (92% overall). Ready for final Phase 9 (Seed, docs, final checks, deploy).
 - Half-finished work: none
 - Gotchas: Supabase Python client has no multi-statement transactions, so use RPC functions for atomic operations. Also `service_role` needs explicit `GRANT ALL ON ALL TABLES/SEQUENCES IN SCHEMA public TO service_role` (included in `schema.sql`).
-- Resume: Start Phase 8 — build `ai/forecast.py`, `ai/anomaly.py`, `ai/basket.py`, `ai/assistant.py`, `routes/ai.py`, and wire `AIInsights.jsx`.
+- Resume: Start Phase 9 — write `backend/seed.py`, `README.md`, run seed + final tests, and guide student through GitHub push, deploy, and cleaning up `node_modules`/`.venv`.
