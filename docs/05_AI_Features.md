@@ -1,29 +1,30 @@
 # 05. AI Features (Extension — Behind `ENABLE_AI`)
 
-All AI features are built in **pure Python** (zero heavy ML frameworks), are **explainable** (showing the exact numbers behind every recommendation), and follow **human-in-the-loop** principles (no AI agent writes to the database without an explicit manager click). Setting `ENABLE_AI=false` disables `/api/ai/*` cleanly while all core features continue working.
+All AI features are **pure Python** (zero heavy ML frameworks), **explainable** (every output shows the numbers behind it), and **human-in-the-loop** (AI never mutates the database without an explicit manager click). Setting `ENABLE_AI=false` disables `/api/ai/*` cleanly while all core features continue working.
 
-## 5 Autonomous Agents (`backend/ai/agents.py`)
-1. **Inventory Intelligence Agent (`backend/ai/forecast.py`):**
-   - 14-day demand forecast using exponential smoothing (`α = 0.3`), day-of-week seasonality index (when ≥ 8 weeks of data), and an 80% confidence band (`± 1.28 * residual_std`).
-   - Computes `days_of_cover`, estimated stock-out date, reorder point, and suggested order quantity.
-   - **Backtests** on the last 14 days vs. a naive average baseline and reports MAE improvement %.
-   - One-click **Create Draft POs** generates `DRAFT` purchase orders grouped by preferred supplier.
-2. **Supplier Negotiation Agent:**
-   - Groups urgent reorders by preferred supplier, estimates order value, sets a 5%–8% bulk discount target, and drafts a copy-ready negotiation email.
-3. **Marketing Automation Agent:**
-   - Targets slow-moving/high-cover items and generates ready-to-copy **Instagram captions** and **WhatsApp campaign messages**, plus a one-click **Launch Offer** action.
-4. **Pricing Strategy Agent:**
-   - Recommends dynamic stock-age discounts (`10%–35%`) while enforcing `suggested_price >= cost_price`, displaying `current_margin_pct → new_margin_pct`.
-5. **Founder / CEO Dashboard Agent:**
-   - Calculates a **Store Health Score (0–100)**, trapped cash in overstock, and pending dues, answering *"What should I focus on today?"* with prioritized actions.
+## 1. 5 Autonomous AI Agents (`backend/ai/agents.py`)
 
-## Survival Mode (Crisis Toggle)
-Toggling **Survival Mode ON** (`?survival_mode=true`) switches the Command Center into **Cash-Recovery Mode**:
-- Freezes non-essential reorders (only `< 7` days of cover, halved quantities).
-- Boosts clearance discounts on slow movers (up to 35% while protecting cost floor).
-- Elevates pending dues collection and dead-stock liquidation to `CRITICAL` priority.
+| # | Agent | Goal | Inputs Used | Outputs & Human-in-the-Loop Action |
+|---|---|---|---|---|
+| **1** | **Inventory Intelligence** | Prevent stockouts & detect overstock | 90-day daily sales, `branch_stock`, supplier lead time | 14-day exp. smoothing forecast (`α=0.3`), weekend vs. weekday seasonality %, 14-day backtest MAE, **Create Draft POs** button |
+| **2** | **Supplier Negotiation** | Reduce restock procurement cost | Urgent stockout list + `supplier_products` costs | Groups items by preferred supplier, sets 5%–8% bulk discount target, generates copy-ready **Negotiation Email** |
+| **3** | **Marketing Automation** | Clear slow movers & boost revenue | High days-of-cover items (`>= 45d`) | Generates ready-to-copy **Instagram Caption** + **WhatsApp Campaign**, plus one-click **Launch Offer** |
+| **4** | **Pricing Strategy** | Optimize profit & liquidate dead stock | Stock age/cover + `price` + `cost_price` | Recommends `10%–35%` markdown while protecting `suggested_price >= cost_price`; shows `current_margin → new_margin` |
+| **5** | **Founder / CEO Agent** | Daily executive focus & risk triage | Pending dues, stockouts, anomalies, trapped cash | **Store Health Score (0–100)** + prioritized *"What should I focus on today?"* briefing |
 
-## Supporting AI Modules
-- **Sales & Stock Anomaly Detection (`backend/ai/anomaly.py`):** Trailing 28-day z-score (`|z| >= 3`) for sales spikes/drops + flags large negative stock adjustments (`<= -10` units).
-- **POS Basket Recommender (`backend/ai/basket.py`):** 90-day co-occurrence support, confidence, and lift (`lift >= 1.05`) shown live in the POS cart.
-- **Ask-Your-Store Assistant (`backend/ai/assistant.py`):** NVIDIA NIM (`nvidia/nemotron-3.5-bolt-e4b`) / Anthropic LLM with read-only tool whitelist, rate limiting, masked customer PII, and a **Data used** transparency panel.
+## 2. Survival Mode (Crisis Toggle) Behavior
+
+| Dimension | Normal Mode (`survival_mode=false`) | Survival Mode (`survival_mode=true`) |
+|---|---|---|
+| **Reorder Threshold** | Reorder items with `< 14` days of cover | Freezes non-essential POs; only `< 7` days of cover at **50% qty** |
+| **Pricing Discounts** | Standard stock-age markdown (`10%–30%`) | Cash-Recovery Liquidation (up to **35%**, floor = `cost_price`) |
+| **CEO Briefing Priority** | Balanced growth & restock focus | `CRITICAL`: collect pending dues + liquidate trapped cash |
+| **UI Visuals** | Executive blue command banner | Pulsing red **Crisis Mode** banner (`pulseGlow` CSS animation) |
+
+## 3. Supporting AI Modules
+
+| Module | File | Method / Algorithm | Output |
+|---|---|---|---|
+| **Anomaly Detection** | `backend/ai/anomaly.py` | Trailing 28-day z-score (`\|z\| >= 3`) + negative `ADJUSTMENT <= -10` | `SALES_SPIKE`, `SALES_DROP`, `LARGE_NEGATIVE_ADJUSTMENT` alerts |
+| **POS Basket Recommender** | `backend/ai/basket.py` | 90-day co-occurrence Support, Confidence, Lift (`lift >= 1.05`) | Live *"Frequently Bought Together"* add-on buttons in POS |
+| **Ask-Your-Store Assistant** | `backend/ai/assistant.py` | NVIDIA NIM (`nvidia/nemotron-3.5-bolt-e4b`) / Anthropic over 5 read-only tools | Natural-language answer + **Data used** panel (customer PII masked) |
