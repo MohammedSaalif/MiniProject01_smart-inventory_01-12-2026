@@ -223,7 +223,16 @@ export default function AIInsights({ aiEnabled, branchId, notify }) {
                         {n.item_count} item(s) · Est ₹{n.estimated_cost} → Target ₹{n.target_cost}
                       </p>
                       <pre style={{ fontSize: "0.76rem", whiteSpace: "pre-wrap", background: "#fff", padding: "0.5rem", borderRadius: 6, border: "1px solid var(--border)" }}>{n.email_body}</pre>
-                      <button className="secondary" style={{ marginTop: "0.5rem" }} onClick={() => copyText(n.email_body, "Supplier email")}>Copy Email</button>
+                      <div className="row" style={{ marginTop: "0.5rem" }}>
+                        <a
+                          className="btn"
+                          style={{ textDecoration: "none" }}
+                          href={`mailto:${encodeURIComponent(n.supplier_email || "")}?subject=${encodeURIComponent(n.email_subject || "")}&body=${encodeURIComponent(n.email_body || "")}`}
+                        >
+                          Send Email
+                        </a>
+                        <button className="secondary" onClick={() => copyText(n.email_body, "Supplier email")}>Copy Email</button>
+                      </div>
                     </div>
                   ))}
                 </div>
