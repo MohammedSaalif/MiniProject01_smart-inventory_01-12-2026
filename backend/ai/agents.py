@@ -182,4 +182,5 @@ def get_command_center(branch_id: int | None = None, survival_mode: bool = False
         "supplier_agent": {"negotiations": negotiations},
         "marketing_agent": {"campaigns": campaigns},
         "pricing_agent": {"recommendations": pricing_ideas},
+        "anomalies": anomalies,
     }

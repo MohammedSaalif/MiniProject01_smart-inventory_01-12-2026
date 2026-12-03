@@ -15,7 +15,6 @@ export default function AIInsights({ aiEnabled, branchId, notify }) {
   const [survival, setSurvival] = useState(false);
   const [activeAgent, setActiveAgent] = useState("founder");
   const [cc, setCc] = useState(null);
-  const [plan, setPlan] = useState([]);
   const [anomalies, setAnomalies] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -27,14 +26,9 @@ export default function AIInsights({ aiEnabled, branchId, notify }) {
     if (!aiEnabled) { setLoading(false); return; }
     setLoading(true);
     try {
-      const [agentsData, p, a] = await Promise.all([
-        api.getAIAgents(branchId, mode),
-        api.getReorderPlan(branchId),
-        api.getAnomalies(),
-      ]);
+      const agentsData = await api.getAIAgents(branchId, mode);
       setCc(agentsData);
-      setPlan(p.items || []);
-      setAnomalies(a || []);
+      setAnomalies(agentsData.anomalies || []);
       setError("");
     } catch (e) {
       setError(e.message);

@@ -1,7 +1,10 @@
 """Data Access Object (DAO) — the only module that talks to Supabase."""
 
+import time
 from typing import Any
 from config import AppError, get_auth_client, get_supabase_client
+
+_AUTH_CACHE: dict[str, tuple[dict[str, Any], float]] = {}
 
 
 def _db():
@@ -33,11 +36,19 @@ def auth_sign_in(email: str, password: str) -> dict[str, Any]:
 
 
 def auth_get_user(token: str) -> dict[str, Any]:
-    """Verify a Supabase JWT and return user info."""
+    """Verify a Supabase JWT (with 60s in-memory cache) and return user info."""
+    now = time.time()
+    cached = _AUTH_CACHE.get(token)
+    if cached and cached[1] > now:
+        return cached[0]
     res = _auth().auth.get_user(token)
     if not res or not res.user:
         raise AppError("UNAUTHORIZED", "Invalid or expired token.", 401)
-    return {"id": res.user.id, "email": res.user.email}
+    user = {"id": res.user.id, "email": res.user.email}
+    _AUTH_CACHE[token] = (user, now + 60.0)
+    if len(_AUTH_CACHE) > 200:
+        _AUTH_CACHE.clear()
+    return user
 
 
 # --- Branches & Stock ---
