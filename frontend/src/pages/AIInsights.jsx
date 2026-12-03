@@ -254,8 +254,24 @@ export default function AIInsights({ aiEnabled, branchId, notify }) {
                       <p style={{ fontSize: "0.82rem", marginTop: "0.4rem" }}><strong>Instagram:</strong> {c.instagram_post}</p>
                       <p style={{ fontSize: "0.82rem", marginTop: "0.35rem" }}><strong>WhatsApp:</strong> {c.whatsapp_msg}</p>
                       <div className="row" style={{ marginTop: "0.5rem" }}>
-                        <button className="secondary" onClick={() => copyText(c.instagram_post, "Instagram post")}>Copy IG</button>
-                        <button className="secondary" onClick={() => copyText(c.whatsapp_msg, "WhatsApp msg")}>Copy WA</button>
+                        <button
+                          className="secondary"
+                          onClick={() => {
+                            copyText(c.instagram_post, "Instagram caption");
+                            window.open("https://www.instagram.com/", "_blank", "noopener,noreferrer");
+                          }}
+                        >
+                          Post on Instagram
+                        </button>
+                        <a
+                          className="btn secondary"
+                          style={{ textDecoration: "none", background: "#dcfce7", color: "#166534" }}
+                          href={`https://wa.me/?text=${encodeURIComponent(c.whatsapp_msg || "")}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          Post on WhatsApp
+                        </a>
                         <button onClick={() => applyOffer(c.prod_id, c.discount_percent, c.product_name)}>Launch Offer</button>
                       </div>
                     </div>
